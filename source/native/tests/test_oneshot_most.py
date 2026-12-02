@@ -95,6 +95,12 @@ class ControlsMostTest(unittest.TestCase):
                 self.assertIn("transport: MOST", r.stderr)
                 self.assertEqual(r.stdout.strip(), f"Confirmed: Exhaust {label}")
 
+    def test_integrated_exhaust_retries_with_timeout_byte_after_nrc_13(self):
+        for mode, label in ((1, "open"), (2, "closed")):
+            with self.subTest(mode=mode):
+                r = self.disconnected("exhaust-flap", ["--flap", str(mode)], "s55-flap")
+                self.assertEqual(r.stdout.strip(), f"Confirmed: Exhaust {label}")
+
     def test_integrated_exhaust_reports_refusal(self):
         r = self.disconnected("exhaust-flap", ["--flap", "1"], "mhd-refuse")
         self.assertEqual(r.stdout.strip(), "Exhaust open refused by DME (NRC 31)")

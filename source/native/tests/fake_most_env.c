@@ -52,7 +52,7 @@ int most_fake_bind(void)
     if (!strcmp(mode, "no-server")) { fake_dme_start(FAKE_NO_SERVER); return 0; }
     if (strcmp(mode, "up") && strcmp(mode, "drop") && strcmp(mode, "mhd-refuse") &&
         strcmp(mode, "codes-512") && strcmp(mode, "codes-513") &&
-        strcmp(mode, "bm3-unknown") && strcmp(mode, "gauge-mismatch")) return -1;
+        strcmp(mode, "bm3-unknown") && strcmp(mode, "gauge-mismatch") && strcmp(mode, "s55-flap")) return -1;
     fake_dme_start(FAKE_UP);
     if (delay && atoi(delay) > 0 && atoi(delay) <= 2000) fake_dme_hold_ms(atoi(delay));
     if (!strcmp(mode, "drop")) fake_dme_drop_link_after(5);
@@ -92,6 +92,11 @@ int most_fake_bind(void)
         fake_dme_raw("2F60FD00", flap_auto, sizeof flap_auto);
         fake_dme_raw("2F60FD0314FE", flap_adjust, sizeof flap_adjust);
         fake_dme_raw("2F60FD032328", flap_adjust, sizeof flap_adjust);
+        fake_dme_raw("2F60FD03E666", flap_adjust, sizeof flap_adjust);
+        if (!strcmp(mode, "s55-flap")) {   /* S55: the two-byte form gets NRC 13 once, the form with the timeout byte follows */
+            fake_dme_refuse("2F60FD0314FE", 0x13, 1);
+            fake_dme_refuse("2F60FD032328", 0x13, 1);
+        }
     }
     fake_dme_raw("1902AF", codes, sizeof codes);
     fake_dme_raw("14FFFFFF", cleared, sizeof cleared);

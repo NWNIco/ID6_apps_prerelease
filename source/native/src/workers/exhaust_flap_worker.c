@@ -43,6 +43,13 @@ int main(int argc, char **argv) {
         {0x2f, 0x60, 0xfd, 3, 0x14, 0xfe},
         {0x2f, 0x60, 0xfd, 3, 0x23, 0x28}
     };
+    /* S55: the DME refuses the two-byte form with NRC 13 and wants a timeout byte (2 s units, FF = 510 s). Its duty scale is
+     * percent x 655.36, so 23 28 would only be 13.7 % there: closed is E6 66 (90 %). Used only after that refusal. */
+    static const unsigned char requests_timed[][7] = {
+        {0x2f, 0x60, 0xfd, 0},
+        {0x2f, 0x60, 0xfd, 3, 0x14, 0xfe, 0xff},
+        {0x2f, 0x60, 0xfd, 3, 0xe6, 0x66, 0xff}
+    };
     static const char *labels[] = {"Exhaust auto", "Exhaust open", "Exhaust closed"};
     const unsigned char prefix[] = {0x6f, 0x60, 0xfd};
     unsigned char reply[64];
@@ -73,6 +80,9 @@ int main(int argc, char **argv) {
     if (diag_link_up(&link)) {
         n = diag_link_request(&link, 0x12, requests[mode], mode ? 6u : 4u,
                               prefix, sizeof prefix, reply, sizeof reply, 1600, &negative);
+        if (n == -2 && negative == 0x13 && mode)
+            n = diag_link_request(&link, 0x12, requests_timed[mode], 7u,
+                                  prefix, sizeof prefix, reply, sizeof reply, 1600, &negative);
         if (n >= 3) printf("Confirmed: %s\n", labels[mode]);
         else if (n == -2) printf("%s refused by DME (NRC %02X)\n", labels[mode], negative);
         else printf("%s: no DME reply\n", labels[mode]);
